@@ -1,0 +1,47 @@
+# ──────────────────────────────────────────────────────────────────
+# MultiModal Assistant — Default Configuration
+# All values here are overridden by environment variables.
+# ──────────────────────────────────────────────────────────────────
+
+assistant:
+  default_backend: llava
+  max_image_size: 1024
+  supported_formats:
+    - jpg
+    - jpeg
+    - png
+    - webp
+    - gif
+
+models:
+  llava:
+    model_path: "llava-hf/llava-v1.6-mistral-7b-hf"
+    load_in_4bit: false
+    max_new_tokens: 512
+    temperature: 0.7
+  clip:
+    model_name: "openai/clip-vit-large-patch14"
+  gpt4v:
+    model: "gpt-4o"
+    max_tokens: 1024
+    temperature: 0.7
+    detail: "auto"
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  rate_limit: 60          # requests per minute per IP
+  max_payload_mb: 20
+  cors_origins:
+    - "*"
+
+ui:
+  port: 7860
+  share: false
+
+workers:
+  num: 4
+
+logging:
+  level: INFO             # DEBUG | INFO | WARNING | ERROR
+  format: console         # json | console

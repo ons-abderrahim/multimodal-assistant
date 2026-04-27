@@ -1,0 +1,70 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MultiModal Assistant — Docker Compose
+#
+# Services:
+#   api      FastAPI REST server   → http://localhost:8000
+#   ui       Gradio web demo       → http://localhost:7860
+#
+# Quick start:
+#   cp .env.example .env
+#   docker compose up --build
+# ─────────────────────────────────────────────────────────────────────────────
+
+x-common: &common
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  env_file: .env
+  volumes:
+    # Mount local weights directory so the model is loaded only once
+    - ./weights:/app/weights:ro
+  restart: unless-stopped
+
+services:
+  # ── REST API ──────────────────────────────────────────────────────────────
+  api:
+    <<: *common
+    container_name: mm-assistant-api
+    command: >
+      uvicorn multimodal_assistant.api.app:app
+      --host 0.0.0.0 --port 8000 --workers 1
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # ── Gradio UI ─────────────────────────────────────────────────────────────
+  ui:
+    <<: *common
+    container_name: mm-assistant-ui
+    command: >
+      python app/gradio_app.py
+      --host 0.0.0.0 --port 7860 --backend ${MULTIMODAL_BACKEND:-llava}
+    ports:
+      - "${UI_PORT:-7860}:7860"
+    depends_on:
+      api:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  weights:

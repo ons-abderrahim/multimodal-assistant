@@ -1,0 +1,55 @@
+# ─────────────────────────────────────────────────────────────
+#  MultiModal Assistant — Configuration Reference
+# ─────────────────────────────────────────────────────────────
+#
+# Copy this file to config.yaml and edit to suit your setup.
+#   cp configs/config.example.yaml configs/config.yaml
+
+# ── Server ────────────────────────────────────────────────────
+server:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 1                  # Increase for CPU-bound clip/mock
+  cors_origins:               # Set to specific domains in production
+    - "*"
+
+# ── Backend selection ─────────────────────────────────────────
+# Choose ONE of: llava | gpt4v | clip | mock
+backend:
+  default: "mock"
+
+# ── LLaVA (local GPU) ────────────────────────────────────────
+# Requires: pip install -e ".[llava]"
+# GPU VRAM requirements:
+#   llava-v1.5-7b  (4-bit):  ~8 GB
+#   llava-v1.5-7b  (fp16):  ~14 GB
+#   llava-v1.5-13b (4-bit): ~12 GB
+#   llava-v1.5-13b (fp16):  ~28 GB
+llava:
+  model_path: "liuhaotian/llava-v1.5-7b"
+  # model_path: "liuhaotian/llava-v1.5-13b"
+  # model_path: "liuhaotian/llava-v1.6-34b"
+  model_base: null            # Required only for unmerged LoRA weights
+  load_8bit: false
+  load_4bit: true             # Recommended for consumer GPUs
+  device: "cuda"              # "cuda" | "cpu" | "mps" (Apple Silicon)
+  conv_mode: null             # Auto-detected from model name if null
+
+# ── GPT-4 Vision (OpenAI API) ─────────────────────────────────
+# Requires: pip install -e ".[gpt4v]"
+# Set OPENAI_API_KEY in environment or .env file
+gpt4v:
+  model: "gpt-4o"             # "gpt-4o" | "gpt-4-turbo"
+  max_tokens: 1024
+
+# ── CLIP (zero-shot classification) ──────────────────────────
+# Requires: pip install -e ".[clip]"
+clip:
+  model_name: "ViT-L/14"     # "RN50" | "ViT-B/32" | "ViT-L/14" | "ViT-L/14@336px"
+  # Candidate labels used when the prompt is not comma-separated
+  candidate_labels: []        # Empty = use built-in defaults
+
+# ── Mock (testing / development) ─────────────────────────────
+# No dependencies, instant responses
+mock:
+  simulated_latency: 0.1      # seconds

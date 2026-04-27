@@ -1,0 +1,61 @@
+# ─────────────────────────────────────────────────────────────
+# MultiModal Assistant — Docker Compose
+# ─────────────────────────────────────────────────────────────
+# Usage:
+#   docker compose up                   # mock backend
+#   docker compose --profile gpu up     # LLaVA on GPU
+
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: multimodal-assistant:latest
+    container_name: mma-api
+    ports:
+      - "${MMA_PORT:-8000}:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - MMA_BACKEND=${BACKEND:-mock}
+    volumes:
+      - ../configs:/app/configs:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  api-gpu:
+    extends: api
+    profiles: ["gpu"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      - MMA_BACKEND=llava
+      - CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
+
+  demo:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: multimodal-assistant:latest
+    container_name: mma-demo
+    command: python src/ui/demo.py --server-url http://api:8000
+    ports:
+      - "7860:7860"
+    depends_on:
+      api:
+        condition: service_healthy
+    profiles: ["demo"]
+
+networks:
+  default:
+    name: mma-network
